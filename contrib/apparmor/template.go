@@ -125,6 +125,15 @@ func cleanProfileName(profile string) string {
 }
 
 func loadData(name string) (*data, error) {
+	// The profile name is interpolated verbatim into the peer= rules of the
+	// generated profile, where AppArmor reads it as a pattern (AARE). A name
+	// containing a pattern character would silently widen the signal and
+	// ptrace rules to more peers than the profile itself, so reject such
+	// names instead of generating a misleading profile.
+	if i := strings.IndexAny(name, `*?[]{}^\`); i >= 0 {
+		return nil, fmt.Errorf("apparmor: profile name %q contains pattern character %q", name, name[i])
+	}
+
 	p := data{
 		Name: name,
 	}

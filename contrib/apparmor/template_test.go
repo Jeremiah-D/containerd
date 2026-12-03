@@ -45,3 +45,25 @@ func TestCleanProfileName(t *testing.T) {
 	assert.Equal(t, cleanProfileName("foo"), "foo")
 	assert.Equal(t, cleanProfileName("foo (enforce)"), "foo")
 }
+
+func TestLoadDataRejectsPatternCharacters(t *testing.T) {
+	for _, name := range []string{
+		"stktest*",
+		"foo?bar",
+		"a[bc]",
+		"a{b}",
+		"a^b",
+		`a\b`,
+	} {
+		_, err := loadData(name)
+		assert.Error(t, err, "name %q should be rejected", name)
+	}
+	for _, name := range []string{
+		"cri-containerd.apparmor.d",
+		"docker-default",
+		"foo",
+	} {
+		_, err := loadData(name)
+		assert.NoError(t, err, "name %q should be accepted", name)
+	}
+}
